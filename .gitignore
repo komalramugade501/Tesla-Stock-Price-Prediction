@@ -1,0 +1,6 @@
+output.txt
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
