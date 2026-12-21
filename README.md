@@ -3,7 +3,7 @@
 Machine learning project that predicts Tesla's next closing price from the previous 60 closing prices, comparing Linear Regression and Random Forest Regression. Includes a Streamlit app. Built as a Machine Learning Internship minor project.
 
 ## Dataset
-- Source: [add dataset source link]
+- Source: Historical TSLA daily price CSV (columns: Date, Open, High, Low, Close, Adj Close, Volume); original download source not recorded
 - 2,843 daily rows, 7 columns, 2010-07-01 to 2021-10-14
 - Target: next-day closing price
 
