@@ -15,8 +15,12 @@ data = pd.read_csv("data/tesla_stock.csv")
 
 data["Date"] = pd.to_datetime(data["Date"])
 
+# Make sure data is ordered oldest -> newest (required for a time-based split)
+data = data.sort_values("Date").reset_index(drop=True)
+
 print("Dataset loaded successfully!")
 print("Dataset shape:", data.shape)
+print("Dataset period:", data["Date"].iloc[0].date(), "to", data["Date"].iloc[-1].date())
 
 
 # ---------------- 2. SELECT CLOSE PRICE ----------------
@@ -24,21 +28,28 @@ print("Dataset shape:", data.shape)
 close_prices = data[["Close"]]
 
 
-# ---------------- 3. SCALE DATA ----------------
+# ---------------- 3. SCALE DATA (fit on training period only) ----------------
 
+sequence_length = 60
+
+# Same 80/20 split as before, but decided BEFORE scaling
+n_samples = len(close_prices) - sequence_length
+split_index = int(n_samples * 0.8)
+
+# The training period ends at row (split_index + sequence_length - 1)
 scaler = MinMaxScaler(feature_range=(0, 1))
+scaler.fit(close_prices.iloc[:split_index + sequence_length])
 
-scaled_data = scaler.fit_transform(close_prices)
+scaled_data = scaler.transform(close_prices)
 
 print("\nData preparation completed successfully!")
+print("First test date:", data["Date"].iloc[split_index + sequence_length].date())
 
 
 # ---------------- 4. CREATE SEQUENCES ----------------
 
 X = []
 y = []
-
-sequence_length = 60
 
 for i in range(sequence_length, len(scaled_data)):
     X.append(scaled_data[i-sequence_length:i, 0])
@@ -53,8 +64,6 @@ print("y shape:", y.shape)
 
 
 # ---------------- 5. SPLIT DATA ----------------
-
-split_index = int(len(X) * 0.8)
 
 X_train = X[:split_index]
 X_test = X[split_index:]
@@ -167,6 +176,34 @@ print("\nRandom Forest Regression:")
 print("MAE:", rf_mae)
 print("RMSE:", rf_rmse)
 print("R² Score:", rf_r2)
+
+
+# ==================================================
+# DIAGNOSTICS: baseline and extrapolation check
+# ==================================================
+
+print("\n" + "=" * 50)
+print("DIAGNOSTICS")
+print("=" * 50)
+
+# Naive baseline: tomorrow's price = today's price
+naive_pred = actual_prices[:-1]
+naive_true = actual_prices[1:]
+
+naive_mae = mean_absolute_error(naive_true, naive_pred)
+naive_rmse = np.sqrt(mean_squared_error(naive_true, naive_pred))
+
+print("\nNaive baseline (tomorrow = today):")
+print("MAE:", naive_mae)
+print("RMSE:", naive_rmse)
+
+# Can Random Forest extrapolate? Compare price ranges
+train_prices = scaler.inverse_transform(y_train.reshape(-1, 1))
+
+print("\nPrice range check:")
+print("Train min / max:", train_prices.min(), "/", train_prices.max())
+print("Test  min / max:", actual_prices.min(), "/", actual_prices.max())
+print("Random Forest max prediction:", rf_predicted_prices.max())
 
 
 # ---------------- 6. CREATE COMPARISON TABLE ----------------
